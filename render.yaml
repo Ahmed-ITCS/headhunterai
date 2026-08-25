@@ -1,0 +1,55 @@
+services:
+  - type: web
+    name: headhunter-ai
+    runtime: python
+    plan: free # upgrade to starter+ to attach a persistent disk
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: APP_BASE_URL
+        sync: false # set to https://<service>.onrender.com after first deploy
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: deepseek/deepseek-chat-v3-0324:free
+      - key: AIRTABLE_API_KEY
+        sync: false
+      - key: AIRTABLE_BASE_ID
+        value: appKutvX58PD1u2cP
+      - key: AIRTABLE_CANDIDATES_TABLE
+        value: tbl27yVjEBcpA31fM
+      - key: AUTO_IMPORT
+        value: "on"
+      - key: AIRTABLE_SYNC_INTERVAL
+        value: "15"
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: HH_ADMIN_EMAIL
+        sync: false
+      - key: HH_ADMIN_PASSWORD
+        sync: false
+      - key: MAINTENANCE_MODE
+        value: "off"
+# Free plans have ephemeral disks: SQLite data resets on restart, but the app
+# self-heals (admin account reseeds from HH_ADMIN_*; candidates re-import from
+# Airtable on first cycle). On a paid plan attach a disk and set:
+#   DATABASE_URL=sqlite:////var/data/app.db
+#   VECTOR_FALLBACK_DB=/var/data/vectors.db
+#   disks:
+#     - name: hh-data
+#       mountPath: /var/data
+#       sizeGB: 1

@@ -1,5 +1,6 @@
 import datetime as dt
 import json
+import pathlib
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
@@ -33,6 +34,10 @@ def load_json(raw: str | None, default=None):
 def init_db() -> None:
     from app import models  # noqa: F401
 
+    # fresh hosts (Render etc.) have no var/ dir — create before SQLite touches it
+    db_path = database_url().replace("sqlite:///", "")
+    if db_path and not db_path.startswith(":"):
+        pathlib.Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(engine)
     _migrate_sqlite()
 

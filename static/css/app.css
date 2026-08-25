@@ -1,0 +1,5 @@
+/* Minimal local styles — the UI is Tailwind via CDN; this covers print + fallbacks */
+body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+@media print {
+  nav, footer { display: none; }
+}

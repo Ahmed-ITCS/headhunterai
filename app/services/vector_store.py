@@ -180,13 +180,17 @@ class SqliteFallbackStore(VectorStore):
     """Zero-dependency dev mode: cosine over stored float32 blobs + keyword overlap."""
 
     def __init__(self) -> None:
+        import pathlib
+
         from sqlalchemy import create_engine
         from sqlalchemy.orm import sessionmaker
 
         from app.database import Base
         from app import models  # noqa: F401  (registers VectorMeta)
 
-        self.engine = create_engine(f"sqlite:///{fallback_vector_db()}", connect_args={"check_same_thread": False})
+        db_path = pathlib.Path(fallback_vector_db())
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.engine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False})
         Base.metadata.create_all(self.engine)
         self.Session = sessionmaker(bind=self.engine, expire_on_commit=False)
 

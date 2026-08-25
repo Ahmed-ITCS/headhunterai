@@ -26,7 +26,9 @@ def _is_admin_only(path: str) -> bool:
 
 def create_app() -> FastAPI:
     app = FastAPI(title=settings.APP_NAME, version="1.0.0")
-    app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+    static_dir = BASE_DIR / "static"
+    static_dir.mkdir(parents=True, exist_ok=True)  # fresh deploys may not have it tracked
+    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
     # NOTE: middleware is stacked last-in-first-out; SessionMiddleware must be
     # added AFTER auth_middleware so it wraps it and populates request.session.
