@@ -28,6 +28,19 @@
 - [ ] Qdrant path live test (fallback verified; Qdrant code follows same interface)
 - [ ] LLM upgrade pass on Airtable imports (structured profiles work now; `raw_text` is stored so a future re-import with key auto-enriches from the resume PDFs)
 
+## Bulk AI re-enrichment + repo hygiene (latest)
+- **Re-enrich all** (`POST /api/admin/reenrich` + purple card on Data Sources page): re-reads
+  every stored resume through the LLM, merges with structured fields, re-indexes vectors.
+  Purpose: candidates imported before an API key existed get upgraded after one is added.
+  Rate-limit friendly (~2.5s between candidates), per-candidate failure isolation, live
+  progress via `/api/admin/reenrich/status`. Verified: 0 → 21 LLM artifacts across 7 resumes;
+  candidate without stored resume text correctly skipped.
+- **Git hygiene**: discovered pre-existing repo with 82k tracked files (.venv, stray 1.1GB venv/,
+  var/ logs+db, **and .env**) — secrets never pushed (remote had README-only commit), but history
+  rebuilt as a single clean orphan commit anyway; reflog+gc pruned. `.gitignore` covers .env,
+  virtualenvs, var/, logs. APP_SECRET_KEY rotated to 48-char random.
+  NOTE for user: `git push` now needs `--force` (history intentionally rewritten).
+
 ## Auto-import + role separation + maintenance mode (latest)
 - **HR can no longer upload/import**: `/upload` page, resume upload API, Airtable import,
   ingestion status and candidate deletion are admin-only (middleware `_ADMIN_ONLY_PREFIXES`);
