@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Check your inbox{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto mt-16 text-center">
+  <div class="text-5xl mb-4">📧</div>
+  <h1 class="text-xl font-bold mb-2">Check your inbox</h1>
+  <p class="text-slate-500 text-sm">
+    We sent a verification link to <b>{{ email }}</b>. Click it within 24 hours to activate your account.
+  </p>
+  {% if mode == "log" %}
+  <p class="mt-4 text-xs text-slate-400 bg-slate-100 rounded-lg px-3 py-2 inline-block">
+    Dev mode: no SMTP configured — the email was written to <code>var/mail.log</code> (open it and click the link).
+  </p>
+  {% endif %}
+  <a href="/login" class="inline-block mt-6 text-emerald-700 text-sm hover:underline">Back to sign in</a>
+</div>
+{% endblock %}

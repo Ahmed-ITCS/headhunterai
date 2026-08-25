@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Sign in · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="max-w-sm mx-auto mt-10">
+  <div class="text-center mb-6">
+    <div class="text-2xl font-bold text-emerald-700">HeadHunter<span class="text-slate-800">AI</span></div>
+    <p class="text-sm text-slate-500 mt-1">HR access only — sign in to continue</p>
+  </div>
+  <form method="post" action="/login" class="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+    {% if error %}<div class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">{{ error }}</div>{% endif %}
+    <input type="hidden" name="next" value="{{ next | default('/') }}">
+    <label class="block text-sm font-medium">Work email
+      <input name="email" type="email" required value="{{ email }}" placeholder="you@company.com"
+             class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+    </label>
+    <label class="block text-sm font-medium">Password
+      <input name="password" type="password" required
+             class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+    </label>
+    <button class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 rounded-lg">Sign in</button>
+    <p class="text-xs text-center text-slate-400">No account? <a href="/register" class="text-emerald-700 hover:underline">Register as HR</a></p>
+  </form>
+</div>
+{% endblock %}

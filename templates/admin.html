@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Admin · {{ app_name }}{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-1">Admin Console</h1>
+<p class="text-slate-500 mb-6 text-sm">Signed in as <span class="font-medium text-slate-700">{{ me.email }}</span> (admin)</p>
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+  {% for label, value in [("HR accounts", stats.hr_accounts), ("Pending verification", stats.pending), ("Blocked", stats.blocked), ("Candidates", stats.candidates)] %}
+  <div class="bg-white rounded-xl border border-slate-200 p-4">
+    <div class="text-3xl font-bold text-emerald-700">{{ value }}</div>
+    <div class="text-xs uppercase tracking-wide text-slate-400 mt-1">{{ label }}</div>
+  </div>
+  {% endfor %}
+  <div class="bg-white rounded-xl border border-slate-200 p-4">
+    <div class="text-3xl font-bold text-emerald-700">{{ stats.ready }}<span class="text-base text-slate-400">/{{ stats.candidates }}</span></div>
+    <div class="text-xs uppercase tracking-wide text-slate-400 mt-1">Ready to search</div>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-4">
+    <div class="text-3xl font-bold text-emerald-700">{{ stats.jobs }}</div>
+    <div class="text-xs uppercase tracking-wide text-slate-400 mt-1">Job descriptions</div>
+  </div>
+</div>
+
+<section class="bg-white rounded-xl border border-slate-200 p-5 mb-8">
+  <h2 class="font-semibold mb-3">HR accounts</h2>
+  <table class="w-full text-sm">
+    <thead><tr class="text-left text-xs text-slate-400 uppercase border-b border-slate-100">
+      <th class="py-2">Email</th><th>Role</th><th>Status</th><th>Registered</th><th class="text-right">Actions</th>
+    </tr></thead>
+    <tbody>
+      {% for a in accounts %}
+      <tr class="border-b border-slate-50">
+        <td class="py-2.5 font-medium">{{ a.email }}</td>
+        <td>{% if a.role == 'admin' %}<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs">admin</span>{% else %}<span class="px-2 py-0.5 rounded-full bg-slate-100 text-xs">hr</span>{% endif %}</td>
+        <td>
+          {% if a.is_blocked %}<span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-600">blocked</span>
+          {% elif not a.is_verified %}<span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">pending</span>
+          {% else %}<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">active</span>{% endif %}
+        </td>
+        <td class="text-slate-400 text-xs">{{ a.created_at.strftime("%Y-%m-%d") }}</td>
+        <td class="text-right space-x-2">
+          {% if a.id != me.id and a.role != 'admin' %}
+            {% if not a.is_verified %}<form method="post" action="/admin/accounts/{{ a.id }}/verify" class="inline"><button class="text-xs text-emerald-700 hover:underline">verify</button></form>{% endif %}
+            {% if a.is_verified and not a.is_blocked %}<form method="post" action="/admin/accounts/{{ a.id }}/block" class="inline"><button class="text-xs text-orange-600 hover:underline">block</button></form>{% endif %}
+            {% if a.is_blocked %}<form method="post" action="/admin/accounts/{{ a.id }}/unblock" class="inline"><button class="text-xs text-emerald-700 hover:underline">unblock</button></form>{% endif %}
+            <form method="post" action="/admin/accounts/{{ a.id }}/delete" class="inline"><button class="text-xs text-red-500 hover:underline">delete</button></form>
+          {% else %}
+          <span class="text-xs text-slate-300">protected</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="text-xs text-slate-400 mt-3">New registrations arrive as <b>pending</b> until they click the email link — or you verify them here.</p>
+</section>
+
+<section class="bg-white rounded-xl border border-slate-200 p-5">
+  <h2 class="font-semibold mb-2">Recent pipeline activity</h2>
+  <ul class="text-xs font-mono space-y-1">
+    {% for j in recent_jobs %}
+    <li class="flex gap-3"><span class="w-44 truncate text-slate-500">{{ j.filename }}</span><span>{{ j.status }}</span>{% if j.duration_ms %}<span class="text-slate-400">{{ (j.duration_ms / 1000) | round(1) }}s</span>{% endif %}</li>
+    {% else %}<li class="text-slate-400">No ingestion yet.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

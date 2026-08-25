@@ -1,0 +1,23 @@
+# Secrets & environment
+.env
+*.key
+
+# Virtualenvs
+.venv/
+venv/
+
+# Runtime state
+var/
+*.db
+*.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

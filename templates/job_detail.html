@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ jd.title }}{% endblock %}
+{% block content %}
+<div class="flex items-start justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-bold">{{ jd.title }}</h1>
+    <p class="text-slate-500">{{ jd.company }}{% if jd.location %} · {{ jd.location }}{% endif %}</p>
+  </div>
+  <span class="px-3 py-1 rounded-full text-sm {{ 'bg-emerald-100 text-emerald-700' if jd.embedding_status == 'ready' else ('bg-red-100 text-red-600' if jd.embedding_status == 'failed' else 'bg-amber-100 text-amber-700 animate-pulse') }}">{{ jd.embedding_status }}</span>
+</div>
+
+{% set p = (jd.jd_json | from_json) if jd.jd_json.strip() else {} %}
+<div class="grid md:grid-cols-3 gap-5 mb-8">
+  <section class="md:col-span-2 bg-white rounded-xl border border-slate-200 p-5">
+    <h2 class="font-semibold mb-2">Parsed requirements</h2>
+    {% if p and p.mandatory_skills is defined %}
+      <div class="text-sm space-y-2">
+        <div><span class="text-slate-400">Seniority:</span> {{ p.seniority }} · <span class="text-slate-400">Min years:</span> {{ p.min_years_experience }}</div>
+        <div class="flex flex-wrap gap-1.5 items-center"><span class="text-slate-400 text-sm">Mandatory:</span>
+          {% for s in p.mandatory_skills %}<span class="text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">{{ s }}</span>{% endfor %}</div>
+        {% if p.preferred_skills %}
+        <div class="flex flex-wrap gap-1.5 items-center"><span class="text-slate-400 text-sm">Preferred:</span>
+          {% for s in p.preferred_skills %}<span class="text-xs bg-slate-100 px-2 py-0.5 rounded-full">{{ s }}</span>{% endfor %}</div>
+        {% endif %}
+        {% if p.domain_context %}<p class="text-slate-600">{{ p.domain_context }}</p>{% endif %}
+      </div>
+    {% elif jd.embedding_status == 'failed' %}
+      <p class="text-sm text-red-500 font-mono">{{ p.error or 'Parsing failed.' }}</p>
+    {% else %}
+      <p class="text-sm text-slate-400 animate-pulse">Parsing job description…</p>
+    {% endif %}
+  </section>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-5">
+    <h2 class="font-semibold mb-3">Run match</h2>
+    <form method="post" action="/jobs/{{ jd.id }}/run-search" id="searchForm" class="space-y-3">
+      <input name="location_contains" placeholder="Location contains…" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+      <input name="min_years_experience" type="number" min="0" placeholder="Min years (optional)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+      <label class="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="anonymize" value="1" class="rounded"> Anonymize PII for LLM synthesis</label>
+      <button class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 rounded-lg disabled:opacity-50">Search candidates</button>
+    </form>
+  </section>
+</div>
+
+{% if request.query_params.get('matched') %}
+<a href="/jobs/{{ jd.id }}/results-view" class="inline-block bg-white border border-emerald-200 text-emerald-700 px-4 py-2 rounded-lg text-sm hover:bg-emerald-50">
+  View {{ request.query_params.get('matched') }} ranked matches →
+</a>
+{% endif %}
+
+<details class="mt-6"><summary class="text-sm text-slate-400 cursor-pointer">Original JD text</summary>
+<pre class="mt-2 bg-white border border-slate-200 rounded-xl p-4 text-xs whitespace-pre-wrap text-slate-600">{{ jd.raw_text }}</pre></details>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('searchForm').addEventListener('submit', function(){
+  const btn=this.querySelector('button'); btn.disabled=true; btn.textContent='Running hybrid search…';
+});
+</script>
+{% endblock %}

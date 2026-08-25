@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ c.full_name or c.source_filename }}{% endblock %}
+{% block content %}
+<div class="flex items-start justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-bold">{{ c.full_name or c.source_filename }}</h1>
+    <p class="text-slate-500">{{ profile.contact_info.email }}{% if profile.contact_info.phone %} · {{ profile.contact_info.phone }}{% endif %}{% if c.location %} · {{ c.location }}{% endif %}</p>
+  </div>
+  <div class="text-right text-sm">
+    <span class="inline-block px-3 py-1 rounded-full {% if c.parse_status == 'ready' %}bg-emerald-100 text-emerald-700{% elif c.parse_status == 'failed' %}bg-red-100 text-red-600{% else %}bg-amber-100 text-amber-700{% endif %}">{{ c.parse_status }}</span>
+    <div class="mt-1 text-slate-400">{{ c.seniority }} · {{ c.years_experience }} yrs</div>
+  </div>
+</div>
+
+{% if c.parse_error %}
+<div class="mb-6 bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm font-mono">{{ c.parse_error }}</div>
+{% endif %}
+
+{% if profile.summary %}
+<section class="bg-white rounded-xl border border-slate-200 p-5 mb-5">
+  <h2 class="font-semibold mb-2">Summary</h2><p class="text-sm text-slate-600 leading-relaxed">{{ profile.summary }}</p>
+</section>
+{% endif %}
+
+{% if profile.skills %}
+<section class="bg-white rounded-xl border border-slate-200 p-5 mb-5">
+  <h2 class="font-semibold mb-3">Skills</h2>
+  <div class="flex flex-wrap gap-1.5">
+    {% for s in profile.skills %}<span class="text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">{{ s }}</span>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if profile.work_history %}
+<section class="bg-white rounded-xl border border-slate-200 p-5 mb-5">
+  <h2 class="font-semibold mb-4">Work history</h2>
+  <div class="space-y-5">
+    {% for w in profile.work_history %}
+    <div class="border-l-2 border-emerald-200 pl-4">
+      <div class="font-medium">{{ w.role }} <span class="text-slate-500">· {{ w.company }}</span></div>
+      <div class="text-xs text-slate-400">{{ w.start_date }} — {{ w.end_date or 'present' }}</div>
+      {% if w.responsibilities %}<ul class="list-disc list-inside text-sm text-slate-600 mt-1">{% for r in w.responsibilities[:4] %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+      {% if w.key_achievements %}<div class="mt-1 text-sm"><span class="text-emerald-700 font-medium">Achievements:</span> {{ w.key_achievements | join(' · ') }}</div>{% endif %}
+      {% if w.technologies %}<div class="mt-1 flex flex-wrap gap-1">{% for t in w.technologies %}<span class="text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">{{ t }}</span>{% endfor %}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if profile.education %}
+<section class="bg-white rounded-xl border border-slate-200 p-5">
+  <h2 class="font-semibold mb-3">Education</h2>
+  {% for e in profile.education %}
+  <div class="text-sm py-1"><span class="font-medium">{{ e.degree }}{% if e.field_of_study %}, {{ e.field_of_study }}{% endif %}</span> — {{ e.institution }}{% if e.graduation_year %} ({{ e.graduation_year }}){% endif %}</div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

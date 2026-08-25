@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <nav class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-6">
+      <a href="/" class="font-bold text-lg text-emerald-700">HeadHunter<span class="text-slate-800">AI</span></a>
+      {% if request.state.user %}
+      <div class="flex gap-1 text-sm">
+        {% if request.state.user.role == 'admin' %}<a href="/upload" class="px-3 py-1.5 rounded hover:bg-emerald-50 hover:text-emerald-700">Data Sources</a>{% endif %}
+        <a href="/candidates" class="px-3 py-1.5 rounded hover:bg-emerald-50 hover:text-emerald-700">Candidates</a>
+        <a href="/jobs" class="px-3 py-1.5 rounded hover:bg-emerald-50 hover:text-emerald-700">Jobs &amp; Matching</a>
+        {% if request.state.user.role == 'admin' %}<a href="/admin" class="px-3 py-1.5 rounded hover:bg-indigo-50 hover:text-indigo-700">Admin</a>{% endif %}
+      </div>
+      {% endif %}
+      <span class="ml-auto flex items-center gap-3">
+        {% if request.state.user %}
+        <span class="text-xs text-slate-400">{{ request.state.user.email }}</span>
+        <form method="post" action="/logout"><button class="text-sm text-slate-500 hover:text-red-600">Sign out</button></form>
+        {% else %}
+        <span class="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-500">HR access only</span>
+        {% endif %}
+        <span class="text-xs px-2 py-1 rounded-full {% if llm_configured %}bg-emerald-100 text-emerald-700{% else %}bg-amber-100 text-amber-700{% endif %}">
+          {{ "LLM connected" if llm_configured else "No API key — offline JD mode" }}
+        </span>
+      </span>
+    </div>
+  </nav>
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">{% block content %}{% endblock %}</main>
+  <footer class="border-t border-slate-200 bg-white py-3 text-center text-xs text-slate-400">
+    HeadHunter AI · semantic sourcing · vector backend: {{ vector_backend | default("auto") }}
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

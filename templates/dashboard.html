@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ app_name }}{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-1">Sourcing Dashboard</h1>
+<p class="text-slate-500 mb-6 text-sm">Semantic candidate search — upload resumes, post a JD, get ranked matches with fit analysis.</p>
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+  {% for label, value in [("Candidates", stats.candidates), ("Ready to search", stats.ready), ("Failed parses", stats.failed), ("Job descriptions", stats.jobs)] %}
+  <div class="bg-white rounded-xl border border-slate-200 p-4">
+    <div class="text-3xl font-bold text-emerald-700">{{ value }}</div>
+    <div class="text-xs uppercase tracking-wide text-slate-400 mt-1">{{ label }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid md:grid-cols-2 gap-6">
+  <section class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold">Recent candidates</h2>
+      <a href="/upload" class="text-sm text-emerald-700 hover:underline">+ Upload</a>
+    </div>
+    {% if recent %}
+    <ul class="divide-y divide-slate-100 text-sm">
+      {% for c in recent %}
+      <li class="py-2 flex items-center gap-3">
+        <span class="w-2 h-2 rounded-full {{ 'bg-emerald-500' if c.parse_status == 'ready' else ('bg-red-400' if c.parse_status == 'failed' else 'bg-amber-400 animate-pulse') }}"></span>
+        <a href="/candidates/{{ c.id }}" class="font-medium hover:text-emerald-700">{{ c.full_name or c.source_filename }}</a>
+        <span class="text-slate-400">{{ c.current_title }}</span>
+        <span class="ml-auto text-xs text-slate-400">{{ c.years_experience }}y</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm text-slate-400">No candidates yet — upload resumes to get started.</p>{% endif %}
+  </section>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold">Recent job descriptions</h2>
+      <a href="/jobs" class="text-sm text-emerald-700 hover:underline">All jobs →</a>
+    </div>
+    {% if jds %}
+    <ul class="divide-y divide-slate-100 text-sm">
+      {% for j in jds %}
+      <li class="py-2 flex items-center gap-3">
+        <a href="/jobs/{{ j.id }}" class="font-medium hover:text-emerald-700">{{ j.title }}</a>
+        <span class="text-slate-400">{{ j.company }}</span>
+        <span class="ml-auto text-xs px-2 py-0.5 rounded-full {{ 'bg-emerald-100 text-emerald-700' if j.embedding_status == 'ready' else ('bg-red-100 text-red-600' if j.embedding_status == 'failed' else 'bg-amber-100 text-amber-700') }}">{{ j.embedding_status }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm text-slate-400">No JDs yet.</p>{% endif %}
+  </section>
+</div>
+
+{% if jobs %}
+<section class="mt-6 bg-white rounded-xl border border-slate-200 p-5">
+  <h2 class="font-semibold mb-3">Ingestion pipeline</h2>
+  <ul class="text-xs space-y-1 font-mono">
+    {% for j in jobs %}
+    <li class="flex gap-3"><span class="w-40 truncate text-slate-500">{{ j.filename }}</span><span>{{ j.status }}</span>{% if j.duration_ms %}<span class="text-slate-400">{{ (j.duration_ms / 1000) | round(1) }}s</span>{% endif %}{% if j.error %}<span class="text-red-500 truncate">{{ j.error[:80] }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

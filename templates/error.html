@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error{% endblock %}
+{% block content %}
+<div class="text-center py-20">
+  <div class="text-6xl font-bold text-emerald-200 mb-4">{{ code }}</div>
+  <p class="text-slate-500">{{ message }}</p>
+  <a href="/" class="inline-block mt-6 bg-emerald-600 text-white px-5 py-2 rounded-lg text-sm hover:bg-emerald-700">Back to dashboard</a>
+</div>
+{% endblock %}
