@@ -106,15 +106,22 @@ def seed_account_from_env() -> None:
     email, password = settings.HH_ADMIN_EMAIL.strip(), settings.HH_ADMIN_PASSWORD
     if not email or not password:
         return
+    email = email.lower()
     with SessionLocal() as db:
-        user = db.query(HrAccount).filter_by(email=email.lower()).first()
+        user = db.query(HrAccount).filter_by(email=email).first()
+        if not user:
+            user = db.query(HrAccount).filter(HrAccount.role == "admin").order_by(HrAccount.email.asc()).first()
         if not user:
             user = HrAccount(
-                id=str(uuid.uuid4()), email=email.lower(),
-                password_hash=hash_password(password),
+                id=str(uuid.uuid4()),
+                email=email,
             )
             db.add(user)
-        user.role = "admin"  # env account is always the boss
+
+        user.email = email
+        user.password_hash = hash_password(password)
+        user.role = "admin"
         user.is_verified = True
+        user.is_blocked = False
         db.commit()
         logging.getLogger("uvicorn.error").info("admin account ready: %s", email)

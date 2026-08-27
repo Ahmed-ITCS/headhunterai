@@ -76,7 +76,7 @@ def import_airtable(background: BackgroundTasks, limit: int = 0):
     if not (settings.AIRTABLE_API_KEY and settings.AIRTABLE_BASE_ID):
         raise HTTPException(400, "AIRTABLE_API_KEY / AIRTABLE_BASE_ID not set in .env")
     background.add_task(airtable_import.run_import, limit or None)
-    return {"started": True, "mode": "llm+structured" if settings.OPENROUTER_API_KEY else "structured-only"}
+    return {"started": True, "mode": "llm+structured" if settings.openrouter_api_key_value else "structured-only"}
 
 
 @router.get("/import/airtable/status")
@@ -124,8 +124,8 @@ def start_reenrich_endpoint():
     from app.config import settings
     from app import tasks
 
-    if not settings.OPENROUTER_API_KEY:
-        raise HTTPException(400, "Set OPENROUTER_API_KEY in .env first — re-enrichment runs real LLM calls.")
+    if not settings.openrouter_api_key_value:
+        raise HTTPException(400, "Set OPENROUTER_API_KEY (or OPENAI_API_KEY) in .env first — re-enrichment runs real LLM calls.")
     started = tasks.start_reenrich()
     return {"started": started, "state": tasks.reenrich_state}
 
@@ -135,6 +135,24 @@ def reenrich_status():
     from app import tasks
 
     return tasks.reenrich_state
+
+
+@router.post("/admin/reprocess-failed")
+def reprocess_failed_all_endpoint(background: BackgroundTasks):
+    """Trigger reprocessing of all candidates with parse_status == 'failed' in the background."""
+    from app import tasks
+
+    background.add_task(tasks.reprocess_failed_all)
+    return {"started": True}
+
+
+@router.post("/admin/reprocess-failed/{candidate_id}")
+def reprocess_failed_one(candidate_id: str, background: BackgroundTasks):
+    """Reprocess a single failed candidate by id in the background."""
+    from app import tasks
+
+    background.add_task(tasks.reprocess_candidate, candidate_id)
+    return {"started": True, "candidate_id": candidate_id}
 
 
 # ---------- Pipeline B: JD + matchmaking ----------

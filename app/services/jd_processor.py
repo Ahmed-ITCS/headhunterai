@@ -20,7 +20,7 @@ _YEARS_RE = __import__("re").compile(r"(\d+)\+?\s*(?:to\s*\d+\s*)?years?", __imp
 
 
 def parse_jd(raw_text: str) -> JDProfile:
-    if settings.OPENROUTER_API_KEY:
+    if settings.openrouter_api_key_value:
         return complete_structured(JD_PARSE_PROMPT.format(jd_text=raw_text[:16000]), JDProfile)
     return _heuristic_parse(raw_text)
 

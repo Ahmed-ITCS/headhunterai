@@ -18,9 +18,23 @@ templates.env.filters["from_json"] = lambda raw: load_json(raw, {})
 router = APIRouter(tags=["pages"])
 
 
+def _normalize_profile(raw: str | dict | None) -> dict:
+    profile = load_json(raw, {}) if isinstance(raw, str) else (raw or {})
+    if not isinstance(profile, dict):
+        profile = {}
+    profile.setdefault("contact_info", {})
+    profile.setdefault("summary", "")
+    profile.setdefault("skills", [])
+    profile.setdefault("work_history", [])
+    profile.setdefault("education", [])
+    profile["contact_info"].setdefault("email", "")
+    profile["contact_info"].setdefault("phone", "")
+    return profile
+
+
 def _tpl(request: Request, name: str, ctx: dict) -> HTMLResponse:
     ctx.setdefault("app_name", settings.APP_NAME)
-    ctx.setdefault("llm_configured", bool(settings.OPENROUTER_API_KEY))
+    ctx.setdefault("llm_configured", bool(settings.openrouter_api_key_value))
     return templates.TemplateResponse(request, name, ctx)
 
 
@@ -88,7 +102,7 @@ def candidate_detail(request: Request, candidate_id: str):
         cand = s.get(Candidate, candidate_id)
         if not cand:
             return templates.TemplateResponse(request, "error.html", {"code": 404, "message": "Candidate not found."}, status_code=404)
-        profile = load_json(cand.profile_json, {})
+        profile = _normalize_profile(cand.profile_json)
     return _tpl(request, "candidate_detail.html", {"c": cand, "profile": profile})
 
 

@@ -35,6 +35,49 @@
   <footer class="border-t border-slate-200 bg-white py-3 text-center text-xs text-slate-400">
     HeadHunter AI · semantic sourcing · vector backend: {{ vector_backend | default("auto") }}
   </footer>
-  {% block scripts %}{% endblock %}
+  {% block scripts %}
+  <script>
+  // Global admin helpers
+  async function postJson(url) {
+    const r = await fetch(url, {method: 'POST', credentials: 'same-origin'});
+    return r.json();
+  }
+
+  // Admin: trigger reprocess for all failed candidates
+  async function confirmReprocessAll(e) {
+    e.preventDefault();
+    if (!confirm('Re-run extraction for ALL failed candidates? This will call the LLM for each candidate and may consume credits. Continue?')) return false;
+    const statusEl = document.getElementById('reprocess-all-status');
+    if (statusEl) statusEl.textContent = 'Starting...';
+    try {
+      const res = await postJson('/api/admin/reprocess-failed');
+      if (statusEl) statusEl.textContent = 'Reprocess job started.';
+    } catch (err) {
+      console.error(err);
+      if (statusEl) statusEl.textContent = 'Failed to start reprocess.';
+    }
+    return false;
+  }
+
+  // Admin: reprocess a single candidate from detail page
+  document.addEventListener('DOMContentLoaded', function() {
+    const btn = document.getElementById('reprocess-btn');
+    if (btn) {
+      btn.addEventListener('click', async function() {
+        const status = document.getElementById('reprocess-status');
+        if (status) status.textContent = 'Starting...';
+        try {
+          const candidateId = window.location.pathname.split('/').pop();
+          const res = await postJson(`/api/admin/reprocess-failed/${candidateId}`);
+          if (status) status.textContent = 'Reprocess started';
+        } catch (err) {
+          console.error(err);
+          if (status) status.textContent = 'Failed to start';
+        }
+      });
+    }
+  });
+  </script>
+  {% endblock %}
 </body>
 </html>
