@@ -14,11 +14,17 @@ class Settings(BaseSettings):
     APP_SECRET_KEY: str = "dev-secret-change-me"
 
     # --- OpenRouter ---
+    # Keep this unset in source control. Set it in the shell or in the project .env file.
     OPENROUTER_API_KEY: str = ""
+    OPENAI_API_KEY: str = ""  # compatibility alias used by some SDKs
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
-    OPENROUTER_MODEL: str = "deepseek/deepseek-chat-v3-0324:free"
+    OPENROUTER_MODEL: str = "openrouter/auto"
     LLM_TIMEOUT_SECONDS: int = 90
     LLM_MAX_RETRIES: int = 1  # corrective retry on schema validation failure
+
+    @property
+    def openrouter_api_key_value(self) -> str:
+        return (self.OPENROUTER_API_KEY or self.OPENAI_API_KEY or "").strip()
 
     # --- Embeddings ---
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"

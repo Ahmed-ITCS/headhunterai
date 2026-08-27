@@ -9,6 +9,12 @@
   <div class="text-right text-sm">
     <span class="inline-block px-3 py-1 rounded-full {% if c.parse_status == 'ready' %}bg-emerald-100 text-emerald-700{% elif c.parse_status == 'failed' %}bg-red-100 text-red-600{% else %}bg-amber-100 text-amber-700{% endif %}">{{ c.parse_status }}</span>
     <div class="mt-1 text-slate-400">{{ c.seniority }} · {{ c.years_experience }} yrs</div>
+    <div class="mt-2">
+      {% if request.state.user and request.state.user.role == 'admin' %}
+      <button id="reprocess-btn" class="text-xs text-emerald-700 hover:underline">Re-run extraction for this candidate</button>
+      <span id="reprocess-status" class="text-xs text-slate-500 ml-2"></span>
+      {% endif %}
+    </div>
   </div>
 </div>
 

@@ -259,6 +259,89 @@ def delete_candidate_vectors(candidate_id: str) -> None:
         logger.exception("vector deletion failed for %s", candidate_id)
 
 
+# ----------------------------------------------------------- reprocess failed
+
+def reprocess_candidate(candidate_id: str) -> bool:
+    """Re-run extraction + embedding for a single candidate by id.
+
+    Returns True on success, False on failure or if candidate not found / no raw_text.
+    """
+    db = _db()
+    try:
+        cand = db.get(Candidate, candidate_id)
+        if not cand:
+            return False
+        raw_text = cand.raw_text or ""
+        if not raw_text.strip():
+            logger.warning("no raw_text to reprocess for %s", candidate_id)
+            return False
+        try:
+            # 1. Extract
+            profile = resume_extractor.extract_resume(raw_text)
+            c = profile.contact_info
+            cand.full_name = c.name or cand.source_filename or cand.full_name
+            cand.email = c.email or cand.email
+            cand.phone = c.phone or cand.phone
+            cand.location = c.location or cand.location
+            cand.current_title = profile.work_history[0].role if profile.work_history else cand.current_title
+            cand.seniority = profile.current_seniority
+            cand.years_experience = profile.total_years_experience
+            cand.profile_json = dump_json(profile.model_dump(mode="json"))
+            cand.parse_status = "embedding"
+            cand.parse_error = ""
+            db.commit()
+
+            # 2. Embed & index
+            titles = [w.role for w in profile.work_history[:3]]
+            text = embeddings.profile_text(profile.summary, titles, profile.skills)
+            vector = embeddings.embed(text)
+            terms = tokenize(" ".join(titles + profile.skills))
+            get_store().upsert(
+                candidate_id,
+                vector,
+                terms,
+                {
+                    "location": cand.location,
+                    "years_experience": cand.years_experience,
+                    "seniority": cand.seniority,
+                    "status": "available",
+                    "title": cand.current_title,
+                    "skills": profile.skills[:40],
+                },
+            )
+
+            cand.parse_status = "ready"
+            db.commit()
+            return True
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("reprocess failed for %s: %s", candidate_id, exc)
+            try:
+                cand.parse_status = "failed"
+                cand.parse_error = f"{type(exc).__name__}: {exc}"[:500]
+                db.commit()
+            except Exception:
+                db.rollback()
+            return False
+    finally:
+        db.close()
+
+
+def reprocess_failed_all() -> None:
+    """Re-run extraction for all candidates with parse_status == 'failed'."""
+    db = _db()
+    try:
+        targets = [c.id for c in db.query(Candidate).filter(Candidate.parse_status == "failed").all()]
+    finally:
+        db.close()
+
+    logger.info("reprocessing %d failed candidates", len(targets))
+    for cid in targets:
+        try:
+            reprocess_candidate(cid)
+        except Exception:  # noqa: BLE001
+            logger.exception("reprocess loop failed for %s", cid)
+
+
 def job_summary_for_search(jd: JobDescription) -> tuple[JDProfile, list[str]]:
     profile = JDProfile.model_validate_json(jd.jd_json) if jd.jd_json.strip() else JDProfile(title=jd.title)
     return profile, tokenize(" ".join([jd.title] + profile.mandatory_skills + profile.preferred_skills))

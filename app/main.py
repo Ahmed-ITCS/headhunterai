@@ -82,7 +82,7 @@ def create_app() -> FastAPI:
             "HeadHunter AI boot: model=%s embeddings=%s llm_key=%s airtable=%s auto_import=%s maintenance=%s",
             settings.OPENROUTER_MODEL,
             settings.EMBEDDING_MODEL,
-            "set" if settings.OPENROUTER_API_KEY else "MISSING (offline JD fallback active)",
+            "set" if settings.openrouter_api_key_value else "MISSING (offline JD fallback active)",
             "set" if settings.AIRTABLE_API_KEY else "missing",
             "on" if scheduler.status["enabled"] else "off",
             "ON" if settings.maintenance_on else "off",
@@ -106,3 +106,21 @@ def create_app() -> FastAPI:
 
 
 app = create_app()
+
+# Temporary debug endpoint to inspect session and authenticated user state.
+# REMOVE ME in production — exposes user identifiers and session contents.
+@app.get("/_debug/session")
+async def _debug_session(request: Request):
+    # request.session is populated by SessionMiddleware; request.state.user is set by auth_middleware
+    user = request.state.user
+    cached = getattr(request.state, "_user_cache", None)
+    return JSONResponse({
+        "session": dict(request.session),
+        "state_user": {
+            "id": getattr(user, "id", None),
+            "email": getattr(user, "email", None),
+            "role": getattr(user, "role", None),
+        },
+        "_user_cache_present": cached is not None,
+        "_user_cache_id": getattr(cached, "id", None),
+    })

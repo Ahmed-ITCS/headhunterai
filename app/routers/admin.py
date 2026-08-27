@@ -45,7 +45,7 @@ def overview(request: Request):
     return templates.TemplateResponse(request, "admin.html", {
         "me": me, "stats": stats, "accounts": accounts,
         "recent_jobs": recent_jobs, "app_name": settings.APP_NAME,
-        "llm_configured": bool(settings.OPENROUTER_API_KEY),
+        "llm_configured": bool(settings.openrouter_api_key_value),
     })
 
 
